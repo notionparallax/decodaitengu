@@ -687,7 +687,7 @@ def _ascend_with_deco(
                 ndl_lo = ndl_mid
             else:
                 ndl_hi = ndl_mid
-        computed_ndl = round(ndl_lo, 0)
+        computed_ndl = math.floor(ndl_lo)
 
         # Ascend in 1-minute steps, stopping at rate-change breakpoints, so
         # that the depth profile and ceiling profile have enough points to

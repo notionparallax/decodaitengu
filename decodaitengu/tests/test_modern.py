@@ -8,6 +8,7 @@ import math
 
 import pytest
 
+from decodaitengu.const import METER_TO_BAR, SURFACE_PRESSURE
 from decodaitengu.const import WATER_VAPOUR_PRESSURE_DEFAULT as WATER_VAPOUR_PRESSURE
 from decodaitengu.models import ZHL16B, ZHL16C
 from decodaitengu.models.base import eq_gf_limit, eq_schreiner
@@ -303,6 +304,40 @@ class TestPlanDive:
         assert short.ndl is not None
         assert long.ndl is not None
         assert short.ndl > long.ndl
+
+    @pytest.mark.parametrize(
+        ("depth", "bottom_time", "gf", "expected_ndl"),
+        [
+            (15, 5, (30, 70), 46),
+            (18, 5, (30, 85), 42),
+            (25, 5, (30, 70), 10),
+            (35, 5, (30, 85), 6),
+            (35, 11.3, (30, 85), 0),
+        ],
+    )
+    def test_ndl_is_safe_for_direct_ascent(self, depth, bottom_time, gf, expected_ndl):
+        result = plan_dive(depth=depth, bottom_time=bottom_time, gf=gf)
+        assert result.ndl == expected_ndl
+
+        model = ZHL16C()
+        gas = Gas(21)
+        descent_time = depth / 20
+        bottom_pressure = SURFACE_PRESSURE + depth * METER_TO_BAR
+        tissues = model.load(
+            model.init(SURFACE_PRESSURE), SURFACE_PRESSURE, descent_time, gas, 20 * METER_TO_BAR
+        )
+
+        def surface_ceiling(extra_time):
+            bottom_tissues = model.load(
+                tissues, bottom_pressure, bottom_time - descent_time + extra_time, gas, 0
+            )
+            ascent_tissues = model.load(
+                bottom_tissues, bottom_pressure, depth / 10, gas, -10 * METER_TO_BAR
+            )
+            return model.ceiling(ascent_tissues, gf[1] / 100)
+
+        assert surface_ceiling(result.ndl) <= SURFACE_PRESSURE
+        assert surface_ceiling(result.ndl + 1) > SURFACE_PRESSURE
 
     def test_ndl_decreases_with_depth(self):
         """Deeper dives should have shorter NDL."""

@@ -7,6 +7,11 @@ Policy:
 - Accepted heading formats are `## vX.Y.Z` or `## X.Y.Z`.
 - The publish workflow validates this before building/publishing.
 
+## Unreleased
+
+- Fix reported remaining no-decompression limits to round down to whole minutes
+  instead of rounding to the nearest minute, which could overstate the limit.
+
 ## v1.5.0
 
 - **Gas switches on ascent are now minimum stops.** `gas_switch_time` is the
