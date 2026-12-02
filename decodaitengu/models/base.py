@@ -173,8 +173,8 @@ class ZHL16GF:
         :param surface_pressure: Ambient pressure at surface [bar].
         :returns: Initial tissue state with all compartments at surface equilibrium.
         """
-        # Standard air composition: 79.02% N2
-        p_n2 = 0.7902 * (surface_pressure - const.WATER_VAPOUR_PRESSURE_DEFAULT)
+        # Equilibrium with air as the planner breathes it (see const.AIR_N2_FRACTION)
+        p_n2 = const.AIR_N2_FRACTION * (surface_pressure - const.WATER_VAPOUR_PRESSURE_DEFAULT)
         return TissueState(
             n2_pressures=tuple([p_n2] * 16),
             he_pressures=tuple([0.0] * 16),

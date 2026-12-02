@@ -7,6 +7,17 @@ Policy:
 - Accepted heading formats are `## vX.Y.Z` or `## X.Y.Z`.
 - The publish workflow validates this before building/publishing.
 
+## v1.5.1
+
+- **NDL is now rounded down** (#48). The reported no-deco limit was rounded to
+  the nearest minute, so it could be up to ≈30 s longer than the model allows;
+  staying the full reported NDL could then require a deco stop. It is now
+  floored, so some reported NDLs drop by one minute.
+- **Initial tissue N2 matches the planner's air** (#47). Tissues started at
+  equilibrium with 79.02% N2 while the planner's air is 79% N2. Both now come
+  from new constants `const.AIR_O2_PERCENT` and `const.AIR_N2_FRACTION`. The
+  difference is ≈0.2 mbar per compartment and changes no reference plans.
+
 ## v1.5.0
 
 - **Gas switches on ascent are now minimum stops.** `gas_switch_time` is the
