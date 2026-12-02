@@ -26,6 +26,12 @@ WATER_VAPOUR_PRESSURE_DEFAULT = WATER_VAPOUR_PRESSURE_Q10
 
 SURFACE_PRESSURE = 1.01325
 
+# Air as the planner models it: 21% O2, the balance (argon and trace gases
+# included) treated as N2. Tissues start in equilibrium with this same mix,
+# so a dive breathing default air starts at true surface equilibrium.
+AIR_O2_PERCENT = 21
+AIR_N2_FRACTION = (100 - AIR_O2_PERCENT) / 100
+
 METER_TO_BAR = 0.09985
 LOG_2 = 0.6931471805599453
 SCALE = 10

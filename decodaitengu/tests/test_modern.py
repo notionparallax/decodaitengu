@@ -8,6 +8,7 @@ import math
 
 import pytest
 
+from decodaitengu.const import AIR_N2_FRACTION, AIR_O2_PERCENT
 from decodaitengu.const import WATER_VAPOUR_PRESSURE_DEFAULT as WATER_VAPOUR_PRESSURE
 from decodaitengu.models import ZHL16B, ZHL16C
 from decodaitengu.models.base import eq_gf_limit, eq_schreiner
@@ -136,8 +137,16 @@ class TestZHL16B:
         assert len(tissues.n2_pressures) == 16
         assert len(tissues.he_pressures) == 16
         assert all(p == 0.0 for p in tissues.he_pressures)
-        expected_n2 = 0.7902 * (1.01325 - WATER_VAPOUR_PRESSURE)
+        expected_n2 = AIR_N2_FRACTION * (1.01325 - WATER_VAPOUR_PRESSURE)
         assert abs(tissues.n2_pressures[0] - expected_n2) < 1e-6
+
+    def test_tissue_init_is_equilibrium_with_air(self):
+        """Breathing air at the surface must not change the initial state (issue #47)."""
+        model = ZHL16C()
+        tissues = model.init(1.01325)
+        after = model.load(tissues, 1.01325, 600.0, Gas(o2=AIR_O2_PERCENT), 0.0)
+        for before_p, after_p in zip(tissues.n2_pressures, after.n2_pressures, strict=True):
+            assert after_p == pytest.approx(before_p, abs=1e-12)
 
     def test_load_increases_pressure_on_descent(self):
         model = ZHL16B()
@@ -303,6 +312,18 @@ class TestPlanDive:
         assert short.ndl is not None
         assert long.ndl is not None
         assert short.ndl > long.ndl
+
+    @pytest.mark.parametrize("gf", [(30, 70), (40, 85), (50, 80), (20, 85), (100, 100)])
+    @pytest.mark.parametrize("depth", [12, 15, 18, 21, 24, 27, 30, 33, 36, 39, 42])
+    def test_ndl_is_never_optimistic(self, depth, gf):
+        """Staying the full reported NDL must still allow a direct ascent (issue #48)."""
+        first = plan_dive(depth=depth, bottom_time=5, gf=gf)
+        if not first.ndl:
+            pytest.skip("no NDL remaining at this depth")
+        at_limit = plan_dive(depth=depth, bottom_time=5 + first.ndl, gf=gf)
+        assert at_limit.stops == [], (
+            f"{depth} m GF {gf}: reported NDL {first.ndl} min needs deco when used in full"
+        )
 
     def test_ndl_decreases_with_depth(self):
         """Deeper dives should have shorter NDL."""

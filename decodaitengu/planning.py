@@ -687,7 +687,8 @@ def _ascend_with_deco(
                 ndl_lo = ndl_mid
             else:
                 ndl_hi = ndl_mid
-        computed_ndl = round(ndl_lo, 0)
+        # Round down: a no-deco limit must never be longer than the model allows.
+        computed_ndl = float(math.floor(ndl_lo))
 
         # Ascend in 1-minute steps, stopping at rate-change breakpoints, so
         # that the depth profile and ceiling profile have enough points to
@@ -1058,7 +1059,7 @@ def plan_dive(
         _all_gases = list(gases)
     else:
         # Legacy API: build unified list from back_gas + deco_gases
-        _bg = back_gas if back_gas is not None else Gas(o2=21, he=0)
+        _bg = back_gas if back_gas is not None else Gas(o2=const.AIR_O2_PERCENT, he=0)
         # Ensure back gas has correct switch_depth and descent/ascent flags
         _bg = dataclasses.replace(
             _bg,

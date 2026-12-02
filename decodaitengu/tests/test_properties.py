@@ -8,6 +8,7 @@ from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from decodaitengu import Gas, plan_dive
+from decodaitengu.const import AIR_N2_FRACTION
 
 # --- Strategies ---
 
@@ -116,8 +117,8 @@ class TestTissueLoading:
     ) -> None:
         """After any non-trivial dive, tissues should be more loaded than surface equilibrium."""
         result = plan_dive(depth=depth, bottom_time=bottom_time, gf=(100, 100))
-        # Surface equilibrium N2: 0.7902 * (1.01325 - 0.0627) ≈ 0.751 per compartment
-        surface_n2_total = 0.7902 * (1.01325 - 0.0627) * 16
+        # Surface equilibrium N2: 0.79 * (1.01325 - 0.0627) ≈ 0.751 per compartment
+        surface_n2_total = AIR_N2_FRACTION * (1.01325 - 0.0627) * 16
         actual_total = sum(result.tissues_final.n2_pressures)
         assert actual_total > surface_n2_total, (
             f"Total N2 tissue loading ({actual_total:.4f}) should exceed "
